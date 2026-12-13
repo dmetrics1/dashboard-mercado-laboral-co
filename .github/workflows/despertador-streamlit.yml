@@ -102,3 +102,20 @@ jobs:
           path: captura.png
           retention-days: 5
           if-no-files-found: ignore
+
+  mantener-activo:
+    # GitHub apaga las tareas programadas de un repo tras 60 días sin actividad.
+    # Volver a habilitarla por la API mientras sigue activa renueva ese plazo.
+    name: Mantener la tarea activa
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Renovar la tarea programada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT \
+            "repos/${{ github.repository }}/actions/workflows/despertador-streamlit.yml/enable"
+          echo "Tarea renovada."
