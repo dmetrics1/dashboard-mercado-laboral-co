@@ -1,0 +1,104 @@
+# Visita la app con un navegador real para que Streamlit Community Cloud no la duerma.
+name: despertador-streamlit
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"  # cada 6 horas (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    name: Despertar la app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_URL: https://dashboard-mercado-laboral-co.streamlit.app/
+    steps:
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Playwright y Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Abrir la app y despertarla
+        run: |
+          python - <<'EOF'
+          import os, re, sys, time
+          from playwright.sync_api import sync_playwright, Error as PWError
+
+          URL = os.environ["APP_URL"]
+          BOTON = re.compile(r"get this app back up", re.I)
+
+          def en_frames(page, fn):
+              # La app real corre dentro de un iframe: se busca en todos los frames.
+              for frame in page.frames:
+                  try:
+                      if fn(frame):
+                          return True
+                  except PWError:
+                      pass
+              return False
+
+          with sync_playwright() as p:
+              navegador = p.chromium.launch()
+              page = navegador.new_page(viewport={"width": 1366, "height": 900})
+
+              # Única condición de fallo: que la página no responda.
+              try:
+                  resp = page.goto(URL, wait_until="domcontentloaded", timeout=60_000)
+              except PWError as e:
+                  print(f"::error::La página no respondió: {e}")
+                  sys.exit(1)
+              estado = resp.status if resp else None
+              print(f"Estado HTTP: {estado}")
+              if estado is None or estado >= 500:
+                  print("::error::Respuesta inválida del servidor.")
+                  sys.exit(1)
+
+              # Botón de despertar (solo aparece si la app estaba dormida).
+              pulsado = False
+              limite = time.time() + 20
+              while time.time() < limite and not pulsado:
+                  def pulsar(frame):
+                      boton = frame.get_by_role("button", name=BOTON)
+                      if boton.count() > 0:
+                          boton.first.click(timeout=5_000)
+                          return True
+                      return False
+                  pulsado = en_frames(page, pulsar)
+                  if not pulsado:
+                      page.wait_for_timeout(2_000)
+              print("Botón de despertar pulsado." if pulsado else "No apareció el botón de despertar.")
+
+              # Esperar hasta 90 s a que cargue la app real.
+              def app_lista(frame):
+                  return (frame.locator('[data-testid="stApp"]').count() > 0
+                          and frame.get_by_text("Resumen").count() > 0)
+              cargada = False
+              limite = time.time() + 90
+              while time.time() < limite and not cargada:
+                  cargada = en_frames(page, app_lista)
+                  if not cargada:
+                      page.wait_for_timeout(3_000)
+              print("La app cargó." if cargada else "::warning::La app no terminó de cargar en 90 s.")
+
+              page.screenshot(path="captura.png", full_page=True)
+              navegador.close()
+          EOF
+
+      - name: Guardar captura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captura-despertador
+          path: captura.png
+          retention-days: 5
+          if-no-files-found: ignore
