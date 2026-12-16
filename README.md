@@ -238,4 +238,4 @@ python src/etl.py
 
 > *"Transformo datos en soluciones, productos y decisiones."*
 
-[LinkedIn](https://www.linkedin.com/in/danieljmolina) · [GitHub](https://github.com/dmetrics1)
+[GitHub](https://github.com/dmetrics1)
