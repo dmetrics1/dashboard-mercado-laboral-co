@@ -3,7 +3,7 @@ name: despertador-streamlit
 
 on:
   schedule:
-    - cron: "23 */6 * * *"  # cada 6 horas (UTC)
+    - cron: "23 */2 * * *"  # cada 2 horas (UTC): GitHub omite parte de las ejecuciones y la app se duerme a las 12 h
   workflow_dispatch:
 
 permissions:
