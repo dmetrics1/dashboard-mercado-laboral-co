@@ -96,7 +96,7 @@
 | Capa | Tecnología |
 |---|---|
 | Dashboard | Streamlit |
-| Gráficos | Plotly (Scatter/Choropleth Mapbox, subplots) |
+| Gráficos | Plotly (Scatter/Choropleth Map, subplots) |
 | ETL | Polars + pandas + pyarrow |
 | Persistencia | Parquet (`indicadores_mensuales.parquet`) |
 | Estilos | CSS dinámico (Dark/Light) · tokens del sistema de diseño DM (`src/dm_tokens.py`, generado desde `dm-design-system`) |

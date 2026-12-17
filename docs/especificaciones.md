@@ -80,13 +80,13 @@ frecuencia mensual.
   visibles en cada vista.
 
 **Mapas:**
-- **Departamental** (Resumen, Ocupados, Desocupados, Brechas): coroplético `go.Choroplethmapbox`,
+- **Departamental** (Resumen, Ocupados, Desocupados, Brechas): coroplético `go.Choroplethmap`,
   escala BLUE_TEAL_30, panel lateral con selectbox de indicador y extremos Mayor/Menor.
   `pitch=40°` para efecto de perspectiva 3D; `marker_opacity=1.0`; bordes blancos 75%.
   - Resumen: indicadores TD, TO, TGP, Informalidad, Ocupados, Desocupados, Población, Ingreso.
   - Ocupados: solo TO e Informalidad.
   - Desocupados: solo TD e Inactividad (`tasa_inactividad = FFT_exp / PET_exp × 100`).
-- **Ciudades** (Resumen): `go.Scattermapbox` con 23 áreas metropolitanas. Coordenadas en
+- **Ciudades** (Resumen): `go.Scattermap` con 23 áreas metropolitanas. Coordenadas en
   `CITY_COORDS`. Matching por `_geo_key()` + strip de sufijos `" AM"` / `" DC"`.
   Tamaño de burbuja proporcional al valor del indicador (18–44 px, `sizemode="diameter"`).
   Panel lateral con selectbox (TD, TO, Informalidad) y extremos Mayor/Menor.

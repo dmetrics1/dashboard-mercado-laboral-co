@@ -82,7 +82,7 @@ def plot_mapa_departamentos(df, indicador="TD", title="", geo_sel="Todos"):
     data["_value_fmt"] = data[indicador].map(lambda value: _format_map_value(indicador, value))
     label = MAP_INDICATORS.get(indicador, {}).get("label", indicador)
 
-    fig = go.Figure(go.Choroplethmapbox(
+    fig = go.Figure(go.Choroplethmap(
         geojson=geojson,
         locations=data["_geo_name"],
         z=data[indicador],
@@ -108,7 +108,7 @@ def plot_mapa_departamentos(df, indicador="TD", title="", geo_sel="Todos"):
     if geo_sel not in ("Todos", "Todas", "", None):
         sel_row = data[data["DPTO_label"] == geo_sel]
         if not sel_row.empty:
-            fig.add_trace(go.Choroplethmapbox(
+            fig.add_trace(go.Choroplethmap(
                 geojson=geojson,
                 locations=sel_row["_geo_name"],
                 z=sel_row[indicador],
@@ -122,10 +122,10 @@ def plot_mapa_departamentos(df, indicador="TD", title="", geo_sel="Todos"):
             ))
 
     fig.update_layout(
-        mapbox_style="carto-positron" if st.session_state.get("theme_mode") == "Light" else "carto-darkmatter",
-        mapbox_zoom=4.18,
-        mapbox_center={"lat": 4.55, "lon": -74.20},
-        mapbox=dict(pitch=40, bearing=0),
+        map_style="carto-positron" if st.session_state.get("theme_mode") == "Light" else "carto-darkmatter",
+        map_zoom=4.18,
+        map_center={"lat": 4.55, "lon": -74.20},
+        map=dict(pitch=40, bearing=0),
         height=500,
         margin={"r":0,"t":42 if title else 0,"l":0,"b":0},
         paper_bgcolor="rgba(0,0,0,0)",
@@ -181,10 +181,10 @@ def plot_mapa_ciudades(df_city: pd.DataFrame, indicador: str = "TD", geo_sel: st
     _CITY_RING = t["accent_3"]
     if not sel_row.empty:
         base_size = float(18 + (sel_row[indicador].iloc[0] - vmin) / (vmax - vmin + 1e-9) * 26)
-        traces.append(go.Scattermapbox(
+        traces.append(go.Scattermap(
             lat=sel_row["lat"], lon=sel_row["lon"],
             mode="markers",
-            marker=go.scattermapbox.Marker(
+            marker=go.scattermap.Marker(
                 size=base_size + 14,
                 color=_CITY_RING,
                 opacity=1,
@@ -195,10 +195,10 @@ def plot_mapa_ciudades(df_city: pd.DataFrame, indicador: str = "TD", geo_sel: st
         ))
 
     # Todas las ciudades con colorscale (siempre visibles)
-    traces.append(go.Scattermapbox(
+    traces.append(go.Scattermap(
         lat=data["lat"], lon=data["lon"],
         mode="markers",
-        marker=go.scattermapbox.Marker(
+        marker=go.scattermap.Marker(
             size=data[indicador].map(
                 lambda v: 18 + (v - vmin) / (vmax - vmin + 1e-9) * 26
             ),
@@ -218,7 +218,7 @@ def plot_mapa_ciudades(df_city: pd.DataFrame, indicador: str = "TD", geo_sel: st
 
     # Etiqueta de la ciudad seleccionada
     if not sel_row.empty:
-        traces.append(go.Scattermapbox(
+        traces.append(go.Scattermap(
             lat=sel_row["lat"], lon=sel_row["lon"],
             mode="text",
             text=sel_row["AREA_label"],
@@ -231,9 +231,9 @@ def plot_mapa_ciudades(df_city: pd.DataFrame, indicador: str = "TD", geo_sel: st
     fig = go.Figure(data=traces)
 
     fig.update_layout(
-        mapbox_style="carto-positron" if st.session_state.get("theme_mode") == "Light" else "carto-darkmatter",
-        mapbox_zoom=4.2,
-        mapbox_center={"lat": 4.55, "lon": -74.20},
+        map_style="carto-positron" if st.session_state.get("theme_mode") == "Light" else "carto-darkmatter",
+        map_zoom=4.2,
+        map_center={"lat": 4.55, "lon": -74.20},
         height=490,
         margin={"r": 0, "t": 0, "l": 0, "b": 0},
         paper_bgcolor="rgba(0,0,0,0)",
