@@ -1,4 +1,5 @@
 # Visita la app con un navegador real para que Streamlit Community Cloud no la duerma.
+# También recorre las secciones y falla si alguna muestra un error: GitHub avisa por correo.
 name: despertador-streamlit
 
 on:
@@ -11,9 +12,9 @@ permissions:
 
 jobs:
   despertar:
-    name: Despertar la app
+    name: Despertar y revisar la app
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       APP_URL: https://dashboard-mercado-laboral-co.streamlit.app/
     steps:
@@ -28,7 +29,7 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Abrir la app y despertarla
+      - name: Abrir la app, despertarla y revisar las secciones
         run: |
           python - <<'EOF'
           import os, re, sys, time
@@ -36,6 +37,11 @@ jobs:
 
           URL = os.environ["APP_URL"]
           BOTON = re.compile(r"get this app back up", re.I)
+          # Secciones de la app y si deben mostrar gráficos.
+          SECCIONES = {
+              "resumen": True, "poblacion": True, "ocupados": True, "desocupados": True,
+              "brechas": True, "metodologia": True, "instrucciones": False,
+          }
 
           def en_frames(page, fn):
               # La app real corre dentro de un iframe: se busca en todos los frames.
@@ -47,11 +53,29 @@ jobs:
                       pass
               return False
 
+          def revisar(page, seccion, con_graficos):
+              # Devuelve None si la sección está bien, o el motivo del fallo.
+              try:
+                  page.goto(f"{URL}?view={seccion}", wait_until="domcontentloaded", timeout=60_000)
+              except PWError as e:
+                  return f"no respondió ({type(e).__name__})"
+              limite = time.time() + 90
+              while time.time() < limite:
+                  page.wait_for_timeout(3_000)
+                  if en_frames(page, lambda f: f.locator('[data-testid="stException"]').count() > 0):
+                      return "muestra un error de la app"
+                  if en_frames(page, lambda f: (
+                      f.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').count() > 0
+                      and f.get_by_text("Resumen").count() > 0
+                      and (not con_graficos or f.locator(".js-plotly-plot").count() > 0)
+                  )):
+                      return None
+              return "no terminó de cargar en 90 s"
+
           with sync_playwright() as p:
               navegador = p.chromium.launch()
               page = navegador.new_page(viewport={"width": 1366, "height": 900})
 
-              # Única condición de fallo: que la página no responda.
               try:
                   resp = page.goto(URL, wait_until="domcontentloaded", timeout=60_000)
               except PWError as e:
@@ -78,20 +102,38 @@ jobs:
                       page.wait_for_timeout(2_000)
               print("Botón de despertar pulsado." if pulsado else "No apareció el botón de despertar.")
 
-              # Esperar hasta 90 s a que cargue la app real.
+              # Esperar hasta 4 min a que cargue la app real (recién despertada tarda más).
               def app_lista(frame):
                   return (frame.locator('[data-testid="stApp"]').count() > 0
                           and frame.get_by_text("Resumen").count() > 0)
               cargada = False
-              limite = time.time() + 90
+              limite = time.time() + 240
               while time.time() < limite and not cargada:
                   cargada = en_frames(page, app_lista)
                   if not cargada:
                       page.wait_for_timeout(3_000)
-              print("La app cargó." if cargada else "::warning::La app no terminó de cargar en 90 s.")
-
               page.screenshot(path="captura.png", full_page=True)
+              if not cargada:
+                  print("::error::La app no cargó en 4 minutos.")
+                  sys.exit(1)
+              print("La app cargó.")
+
+              # Cada sección se intenta dos veces, para no avisar por un fallo pasajero.
+              fallos = 0
+              for seccion, con_graficos in SECCIONES.items():
+                  motivo = revisar(page, seccion, con_graficos)
+                  if motivo:
+                      print(f"{seccion}: {motivo}. Segundo intento.")
+                      motivo = revisar(page, seccion, con_graficos)
+                  if motivo:
+                      fallos += 1
+                      page.screenshot(path=f"captura-{seccion}.png", full_page=True)
+                      print(f"::error::Sección {seccion}: {motivo}.")
+                  else:
+                      print(f"{seccion}: bien.")
               navegador.close()
+              if fallos:
+                  sys.exit(1)
           EOF
 
       - name: Guardar captura
@@ -99,7 +141,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: captura-despertador
-          path: captura.png
+          path: captura*.png
           retention-days: 5
           if-no-files-found: ignore
 

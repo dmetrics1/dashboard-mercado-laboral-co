@@ -12,7 +12,7 @@
 >
 > ⏱️ **Nota:** El demo se aloja en el plan **gratuito** de Streamlit Community Cloud. Si nadie lo ha abierto en los últimos ~15 minutos, la instancia entra en modo *sleep* y la primera carga puede tardar **30–60 segundos** en despertar. Refresca si la pantalla queda en blanco — es normal.
 >
-> 🔄 La tarea programada [`despertador-streamlit`](.github/workflows/despertador-streamlit.yml) (GitHub Actions) abre el demo cada 6 horas para mantenerlo despierto.
+> 🔄 La tarea programada [`despertador-streamlit`](.github/workflows/despertador-streamlit.yml) (GitHub Actions) abre el demo cada 2 horas para mantenerlo despierto y falla si alguna sección muestra un error.
 
 ---
 
